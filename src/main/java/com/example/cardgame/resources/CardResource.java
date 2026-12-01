@@ -1,6 +1,8 @@
 package com.example.cardgame.resources;
 
+import com.example.cardgame.core.Card;
 import com.example.cardgame.core.Suit;
+import com.example.cardgame.resources.responses.DealResponse;
 import com.example.cardgame.service.CardService;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -38,14 +40,14 @@ public class CardResource {
 
     @POST
     @Path("/{gameId}/players/{playerId}/deal")
-    public int deal(@PathParam("gameId") @Positive long gameId, @PathParam("playerId") @Positive long playerId,
-                    @QueryParam("count") @NotNull @Positive Integer count) {
-        return cards.dealCards(gameId, playerId, count);
+    public DealResponse deal(@PathParam("gameId") @Positive long gameId, @PathParam("playerId") @Positive long playerId,
+                             @QueryParam("count") @NotNull @Positive Integer count) {
+        return new DealResponse(cards.dealCards(gameId, playerId, count));
     }
 
     @GET
     @Path("/{gameId}/players/{playerId}/cards")
-    public List<String> playerCards(@PathParam("gameId") @Positive long gameId, @PathParam("playerId") @Positive long playerId) {
+    public List<Card> playerCards(@PathParam("gameId") @Positive long gameId, @PathParam("playerId") @Positive long playerId) {
         return cards.getPlayerCards(gameId, playerId);
     }
 

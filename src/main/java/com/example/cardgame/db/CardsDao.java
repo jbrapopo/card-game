@@ -43,9 +43,11 @@ public interface CardsDao {
     @UseRowMapper(CardMapper.class)
     List<Card> hand(@Bind("gameId") long gameId, @Bind("playerId") long playerId);
 
-    @SqlUpdate("UPDATE cards SET player_id = :playerId, updated_at = now() "
-            + "WHERE id IN (<ids>) AND game_id = :gameId AND player_id IS NULL AND is_active")
-    int deal(@Bind("gameId") long gameId, @Bind("playerId") long playerId, @BindList("ids") List<Long> ids);
+    /** Gives the player those of the cards that are still undealt, and returns the cards it gave. */
+    @SqlQuery("UPDATE cards SET player_id = :playerId, updated_at = now() "
+            + "WHERE id IN (<ids>) AND game_id = :gameId AND player_id IS NULL AND is_active RETURNING suit, value")
+    @UseRowMapper(CardMapper.class)
+    List<Card> deal(@Bind("gameId") long gameId, @Bind("playerId") long playerId, @BindList("ids") List<Long> ids);
 
     @SqlUpdate("UPDATE cards SET player_id = NULL, updated_at = now() "
             + "WHERE game_id = :gameId AND player_id = :playerId AND is_active")

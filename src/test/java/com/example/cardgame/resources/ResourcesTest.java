@@ -1,6 +1,8 @@
 package com.example.cardgame.resources;
 
 import com.example.cardgame.CardGameApplication;
+import com.example.cardgame.core.Card;
+import com.example.cardgame.core.Suit;
 import com.example.cardgame.exceptions.ConflictException;
 import com.example.cardgame.exceptions.ResourceNotFoundException;
 import com.example.cardgame.service.CardService;
@@ -16,6 +18,8 @@ import jakarta.ws.rs.core.Response;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+
+import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.doThrow;
@@ -58,7 +62,7 @@ class ResourcesTest {
         Response response = post(RESOURCES.target("/api/v1/players").queryParam("name", "alice"));
 
         assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.readEntity(Long.class)).isEqualTo(7);
+        assertThat(response.readEntity(JsonNode.class).get("id").asLong()).isEqualTo(7);
     }
 
     @Test
@@ -82,9 +86,9 @@ class ResourcesTest {
         Response withoutPlayer = post("/api/v1/games");
 
         assertThat(withPlayer.getStatus()).isEqualTo(200);
-        assertThat(withPlayer.readEntity(Long.class)).isEqualTo(10);
+        assertThat(withPlayer.readEntity(JsonNode.class).get("id").asLong()).isEqualTo(10);
         assertThat(withoutPlayer.getStatus()).isEqualTo(200);
-        assertThat(withoutPlayer.readEntity(Long.class)).isEqualTo(11);
+        assertThat(withoutPlayer.readEntity(JsonNode.class).get("id").asLong()).isEqualTo(11);
     }
 
     @Test
@@ -153,13 +157,15 @@ class ResourcesTest {
     }
 
     @Test
-    void dealReturnsDealtCount() {
-        when(CARDS.dealCards(1, 2, 5)).thenReturn(3);
+    void dealReturnsTheDealtCards() {
+        when(CARDS.dealCards(1, 2, 5)).thenReturn(List.of(new Card(Suit.HEARTS, 1), new Card(Suit.SPADES, 10)));
 
         Response response = post(RESOURCES.target("/api/v1/games/1/players/2/deal").queryParam("count", 5));
 
         assertThat(response.getStatus()).isEqualTo(200);
-        assertThat(response.readEntity(Integer.class)).isEqualTo(3);
+        assertThat(response.readEntity(JsonNode.class).get("cards"))
+                .extracting(JsonNode::toString)
+                .containsExactly("{\"suit\":\"hearts\",\"value\":1}", "{\"suit\":\"spades\",\"value\":10}");
     }
 
     private static void assertBadRequest(Response response, String expectedMessage) {

@@ -1,5 +1,6 @@
 package com.example.cardgame.resources;
 
+import com.example.cardgame.resources.responses.CreatePlayerResponse;
 import com.example.cardgame.service.PlayerService;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.ws.rs.POST;
@@ -18,7 +19,7 @@ public class PlayerResource {
     }
 
     @POST
-    public long create(@QueryParam("name") @NotBlank String name) {
-        return players.createPlayer(name);
+    public CreatePlayerResponse create(@QueryParam("name") @NotBlank String name) {
+        return new CreatePlayerResponse(players.createPlayer(name));
     }
 }

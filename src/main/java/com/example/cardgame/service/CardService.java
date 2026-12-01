@@ -48,21 +48,21 @@ public class CardService {
         });
     }
 
-    public int dealCards(long gameId, long playerId, int count) {
+    /** Deals up to count cards from the front of the shoe and returns the cards dealt. */
+    public List<Card> dealCards(long gameId, long playerId, int count) {
         return db.inTransaction(d -> {
             lockActiveGame(d, gameId);
             requireInGame(d, gameId, playerId);
             List<Long> taken = shoe.take(gameId, count);
-            // Count what the database actually dealt: the Redis order could hold ids that are no longer undealt.
-            return taken.isEmpty() ? 0 : d.cards().deal(gameId, playerId, taken);
+            return taken.isEmpty() ? List.of() : d.cards().deal(gameId, playerId, taken);
         });
     }
 
-    public List<String> getPlayerCards(long gameId, long playerId) {
+    public List<Card> getPlayerCards(long gameId, long playerId) {
         return db.withDaos(d -> {
             getActiveGame(d, gameId);
             requireInGame(d, gameId, playerId);
-            return d.cards().hand(gameId, playerId).stream().map(Card::code).toList();
+            return d.cards().hand(gameId, playerId);
         });
     }
 

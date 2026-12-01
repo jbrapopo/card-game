@@ -2,6 +2,7 @@ package com.example.cardgame.resources;
 
 import com.example.cardgame.exceptions.ConflictException;
 import com.example.cardgame.exceptions.ResourceNotFoundException;
+import com.example.cardgame.resources.responses.ErrorResponse;
 import io.dropwizard.jersey.errors.LoggingExceptionMapper;
 import io.dropwizard.jersey.validation.JerseyViolationException;
 import jakarta.ws.rs.core.MediaType;
@@ -14,9 +15,6 @@ import java.util.stream.Collectors;
 
 /** Maps request and validation errors to HTTP status codes with an ErrorResponse body. */
 public final class ExceptionMappers {
-    public record ErrorResponse(int code, String message) {
-    }
-
     private ExceptionMappers() {
     }
 

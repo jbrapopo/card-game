@@ -1,5 +1,6 @@
 package com.example.cardgame.resources;
 
+import com.example.cardgame.resources.responses.CreateGameResponse;
 import com.example.cardgame.service.GameService;
 import jakarta.validation.constraints.Positive;
 import jakarta.ws.rs.DELETE;
@@ -21,8 +22,8 @@ public class GameResource {
     }
 
     @POST
-    public long create(@QueryParam("playerId") @Positive Long playerId) {
-        return games.createGame(playerId);
+    public CreateGameResponse create(@QueryParam("playerId") @Positive Long playerId) {
+        return new CreateGameResponse(games.createGame(playerId));
     }
 
     @POST

@@ -50,11 +50,11 @@ Database migrations run automatically when the app starts. The connections can b
 ### Trying it out
 
 ```sh
-curl -X POST "localhost:8080/api/v1/players?name=alice"            # creates a player, returns its id
-curl -X POST "localhost:8080/api/v1/games?playerId=2"              # creates a game with that player
+curl -X POST "localhost:8080/api/v1/players?name=alice"            # creates a player: {"id":2}
+curl -X POST "localhost:8080/api/v1/games?playerId=2"              # creates a game with that player: {"id":1}
 curl -X POST "localhost:8080/api/v1/games/1/decks"                 # adds a deck to the shoe
 curl -X POST "localhost:8080/api/v1/games/1/shuffle"               # shuffles the shoe
-curl -X POST "localhost:8080/api/v1/games/1/players/2/deal?count=5"
+curl -X POST "localhost:8080/api/v1/games/1/players/2/deal?count=5" # {"cards":[{"suit":"spades","value":7},...]}
 curl "localhost:8080/api/v1/games/1/players/2/cards"
 curl "localhost:8080/api/v1/games/1/leaderboard"
 ```

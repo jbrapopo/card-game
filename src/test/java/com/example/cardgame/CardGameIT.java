@@ -1,6 +1,7 @@
 package com.example.cardgame;
 
 import com.example.cardgame.core.Card;
+import com.example.cardgame.core.Suit;
 import com.fasterxml.jackson.databind.JsonNode;
 import io.dropwizard.testing.ConfigOverride;
 import io.dropwizard.testing.junit5.DropwizardAppExtension;
@@ -21,6 +22,7 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -65,10 +67,12 @@ class CardGameIT {
 
         assertThat(post("/api/v1/games/" + game + "/decks").getStatus()).isEqualTo(204);
         assertThat(post("/api/v1/games/" + game + "/shuffle").getStatus()).isEqualTo(204);
-        assertThat(deal(game, alice, 5)).isEqualTo(5);
+        JsonNode dealtToAlice = dealResponse(game, alice, 5);
+        assertThat(dealtToAlice.get("cards").size()).isEqualTo(5);
         assertThat(deal(game, bob, 3)).isEqualTo(3);
 
         List<String> aliceCards = cards(game, alice);
+        assertThat(codes(dealtToAlice.get("cards"))).containsExactlyInAnyOrderElementsOf(aliceCards);
         List<String> bobCards = cards(game, bob);
         assertThat(aliceCards).hasSize(5).doesNotHaveDuplicates().doesNotContainAnyElementsOf(bobCards);
         assertThat(bobCards).hasSize(3).doesNotHaveDuplicates();
@@ -215,21 +219,35 @@ class CardGameIT {
         return id(post(client("/api/v1/players").queryParam("name", name)));
     }
 
+    /** Deals and returns how many cards were dealt. */
     private int deal(long game, long player, int count) {
-        Response response = post(client("/api/v1/games/" + game + "/players/" + player + "/deal").queryParam("count", count));
-        assertThat(response.getStatus()).isEqualTo(200);
-        return response.readEntity(Integer.class);
+        return dealResponse(game, player, count).get("cards").size();
     }
 
+    private JsonNode dealResponse(long game, long player, int count) {
+        Response response = post(client("/api/v1/games/" + game + "/players/" + player + "/deal").queryParam("count", count));
+        assertThat(response.getStatus()).isEqualTo(200);
+        return response.readEntity(JsonNode.class);
+    }
+
+    /** The player's cards as codes such as "AH", so they can be compared with Card.deck(). */
     private List<String> cards(long game, long player) {
-        List<String> cards = new ArrayList<>();
-        get("/api/v1/games/" + game + "/players/" + player + "/cards").forEach(card -> cards.add(card.asText()));
-        return cards;
+        return codes(get("/api/v1/games/" + game + "/players/" + player + "/cards"));
+    }
+
+    /** Turns JSON cards like {"suit": "hearts", "value": 1} into codes like "AH". */
+    private static List<String> codes(JsonNode cards) {
+        List<String> codes = new ArrayList<>();
+        for (JsonNode card : cards) {
+            Suit suit = Suit.valueOf(card.get("suit").asText().toUpperCase(Locale.ROOT));
+            codes.add(new Card(suit, card.get("value").asInt()).code());
+        }
+        return codes;
     }
 
     private static long id(Response response) {
         assertThat(response.getStatus()).isEqualTo(200);
-        return response.readEntity(Long.class);
+        return response.readEntity(JsonNode.class).get("id").asLong();
     }
 
     private static void assertError(Response response, int status, String message) {

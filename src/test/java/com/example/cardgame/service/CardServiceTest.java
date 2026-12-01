@@ -28,6 +28,8 @@ import static org.mockito.Mockito.when;
  */
 class CardServiceTest {
     private static final int MAX_CARDS = 8 * Card.DECK_SIZE;
+    private static final Card ACE_OF_HEARTS = new Card(Suit.HEARTS, 1);
+    private static final Card KING_OF_SPADES = new Card(Suit.SPADES, 13);
 
     private final Fakes fakes = new Fakes();
     private final CardService service = new CardService(fakes.db, fakes.shoe, MAX_CARDS);
@@ -91,11 +93,9 @@ class CardServiceTest {
         fakes.activeGame(1);
         fakes.playerInGame(2, 1);
         when(fakes.shoeOrder.take(1, 2)).thenReturn(List.of(5L, 6L));
-        when(fakes.cards.deal(1, 2, List.of(5L, 6L))).thenReturn(2);
+        when(fakes.cards.deal(1, 2, List.of(5L, 6L))).thenReturn(List.of(ACE_OF_HEARTS, KING_OF_SPADES));
 
-        assertThat(service.dealCards(1, 2, 2)).isEqualTo(2);
-
-        verify(fakes.cards).deal(1, 2, List.of(5L, 6L));
+        assertThat(service.dealCards(1, 2, 2)).containsExactly(ACE_OF_HEARTS, KING_OF_SPADES);
     }
 
     @Test
@@ -103,9 +103,9 @@ class CardServiceTest {
         fakes.activeGame(1);
         fakes.playerInGame(2, 1);
         when(fakes.shoeOrder.take(1, 2)).thenReturn(List.of(5L, 99L));   // 99 is a stale id
-        when(fakes.cards.deal(1, 2, List.of(5L, 99L))).thenReturn(1);
+        when(fakes.cards.deal(1, 2, List.of(5L, 99L))).thenReturn(List.of(ACE_OF_HEARTS));
 
-        assertThat(service.dealCards(1, 2, 2)).isEqualTo(1);
+        assertThat(service.dealCards(1, 2, 2)).containsExactly(ACE_OF_HEARTS);
     }
 
     @Test
@@ -113,10 +113,10 @@ class CardServiceTest {
         fakes.activeGame(1);
         fakes.playerInGame(2, 1);
         when(fakes.shoeOrder.take(1, 5)).thenReturn(List.of(5L, 6L)).thenReturn(List.of());
-        when(fakes.cards.deal(1, 2, List.of(5L, 6L))).thenReturn(2);
+        when(fakes.cards.deal(1, 2, List.of(5L, 6L))).thenReturn(List.of(ACE_OF_HEARTS, KING_OF_SPADES));
 
-        assertThat(service.dealCards(1, 2, 5)).isEqualTo(2);
-        assertThat(service.dealCards(1, 2, 5)).isZero();
+        assertThat(service.dealCards(1, 2, 5)).containsExactly(ACE_OF_HEARTS, KING_OF_SPADES);
+        assertThat(service.dealCards(1, 2, 5)).isEmpty();
 
         verify(fakes.cards, times(1)).deal(1, 2, List.of(5L, 6L));
     }
@@ -126,7 +126,7 @@ class CardServiceTest {
         fakes.activeGame(1);
         fakes.playerInGame(2, 1);
 
-        assertThat(service.dealCards(1, 2, 2)).isZero();
+        assertThat(service.dealCards(1, 2, 2)).isEmpty();
         verify(fakes.cards, never()).deal(anyLong(), anyLong(), anyList());
     }
 
@@ -167,7 +167,7 @@ class CardServiceTest {
         fakes.playerInGame(2, 1);
         when(fakes.cards.hand(1, 2)).thenReturn(List.of(new Card(Suit.HEARTS, 1), new Card(Suit.SPADES, 10)));
 
-        assertThat(service.getPlayerCards(1, 2)).containsExactly("AH", "10S");
+        assertThat(service.getPlayerCards(1, 2)).containsExactly(new Card(Suit.HEARTS, 1), new Card(Suit.SPADES, 10));
     }
 
     @Test
