@@ -180,7 +180,7 @@ class CardGameIT {
     }
 
     @Test
-    void aLostShoeOrderIsRebuiltOnTheNextDeal() {
+    void aLostShoeOrderIsRepairedByShuffling() {
         long frank = createPlayer("frank");
         long game = id(post(client("/api/v1/games").queryParam("playerId", frank)));
         assertThat(post("/api/v1/games/" + game + "/decks").getStatus()).isEqualTo(204);
@@ -191,31 +191,13 @@ class CardGameIT {
             redis.flushAll();
         }
 
+        assertThat(deal(game, frank, 3)).isZero();
+        assertThat(sum(get("/api/v1/games/" + game + "/cards/undealtPerSuit"))).isEqualTo(Card.DECK_SIZE - 2);
+
+        assertThat(post("/api/v1/games/" + game + "/shuffle").getStatus()).isEqualTo(204);
         assertThat(deal(game, frank, 3)).isEqualTo(3);
         assertThat(cards(game, frank)).hasSize(5).doesNotHaveDuplicates();
         assertThat(sum(get("/api/v1/games/" + game + "/cards/undealtPerSuit"))).isEqualTo(Card.DECK_SIZE - 5);
-    }
-
-    @Test
-    void aShoeOrderThatDisagreesWithTheDatabaseIsRebuiltBeforeDealing() {
-        long grace = createPlayer("grace");
-        long game = id(post(client("/api/v1/games").queryParam("playerId", grace)));
-        assertThat(post("/api/v1/games/" + game + "/decks").getStatus()).isEqualTo(204);
-        assertThat(post("/api/v1/games/" + game + "/shuffle").getStatus()).isEqualTo(204);
-
-        // Recreate what failed transactions leave behind: Redis recorded their new shoe version, then lost ids
-        // from the order (a rolled-back deal) and gained an id that is not an undealt card (a rolled-back add),
-        // while the database rolled back to the previous version.
-        try (JedisPooled redis = new JedisPooled(REDIS.getHost(), REDIS.getFirstMappedPort())) {
-            String key = "game:" + game + ":shoe";
-            redis.incr(key + "-version");
-            redis.lpop(key, 2);
-            redis.lpush(key, String.valueOf(Long.MAX_VALUE));
-        }
-
-        assertThat(deal(game, grace, Card.DECK_SIZE)).isEqualTo(Card.DECK_SIZE);
-        assertThat(cards(game, grace)).containsExactlyInAnyOrderElementsOf(Card.deck());
-        assertThat(sum(get("/api/v1/games/" + game + "/cards/undealtPerSuit"))).isZero();
     }
 
     @Test

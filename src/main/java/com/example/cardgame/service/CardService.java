@@ -13,7 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import static com.example.cardgame.service.GameService.getActiveGame;
-import static com.example.cardgame.service.GameService.lockForShoeChange;
+import static com.example.cardgame.service.GameService.lockActiveGame;
 import static com.example.cardgame.service.GameService.requireInGame;
 
 public class CardService {
@@ -29,7 +29,7 @@ public class CardService {
 
     public void addDeck(long gameId) {
         db.useTransaction(d -> {
-            long version = lockForShoeChange(d, gameId);
+            lockActiveGame(d, gameId);
             if (d.cards().countInGame(gameId) + Card.DECK_SIZE > maxCardsPerGame) {
                 throw new ConflictException("Game " + gameId + " would exceed " + maxCardsPerGame + " cards");
             }
@@ -37,22 +37,23 @@ public class CardService {
             long[] ids = d.cards().insert(gameId,
                     deck.stream().map(card -> String.valueOf(card.suit().letter())).toList(),
                     deck.stream().map(Card::value).toList());
-            shoe.add(d, gameId, Arrays.stream(ids).boxed().toList(), version);
+            shoe.add(gameId, Arrays.stream(ids).boxed().toList());
         });
     }
 
     public void shuffleShoe(long gameId) {
         db.useTransaction(d -> {
-            shoe.shuffle(d, gameId, lockForShoeChange(d, gameId));
+            lockActiveGame(d, gameId);
+            shoe.shuffle(d, gameId);
         });
     }
 
     public int dealCards(long gameId, long playerId, int count) {
         return db.inTransaction(d -> {
-            long version = lockForShoeChange(d, gameId);
+            lockActiveGame(d, gameId);
             requireInGame(d, gameId, playerId);
-            List<Long> taken = shoe.take(d, gameId, count, version);
-            // Count what the database actually dealt, as a safeguard in case the order holds a stale id.
+            List<Long> taken = shoe.take(gameId, count);
+            // Count what the database actually dealt: the Redis order could hold ids that are no longer undealt.
             return taken.isEmpty() ? 0 : d.cards().deal(gameId, playerId, taken);
         });
     }

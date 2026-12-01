@@ -122,7 +122,7 @@ class CardServiceTest {
     }
 
     @Test
-    void dealFromAnEmptyShoeDealsNothing() {
+    void dealFromAnEmptyOrLostShoeDealsNothing() {
         fakes.activeGame(1);
         fakes.playerInGame(2, 1);
 
