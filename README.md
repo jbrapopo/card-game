@@ -15,6 +15,11 @@ I then decided on a tech stack for the project - using Java and Dropwizard becau
 
 I used Claude code to build the project and walked through the code generation step by step. I sought to steer the AI away from overengineering the project and suggested improvements at every step of the implementation.
 
+Future improvements: 
+- address the consistency concerns with potential redis failures
+- implement endpoint authentication
+- move the entire game (cards) data to redis to avoid frequent DB writes on smaller card movements, and use DB only for game history logs, user data
+
 
 
 ## Requirements
