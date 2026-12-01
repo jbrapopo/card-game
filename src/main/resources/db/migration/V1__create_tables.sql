@@ -1,8 +1,10 @@
 CREATE TABLE games (
-    id         BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
-    ended_at   TIMESTAMPTZ,
-    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+    id           BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    -- Incremented by every change to the shoe; Redis stores the version its shoe order matches.
+    shoe_version BIGINT      NOT NULL DEFAULT 0,
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    ended_at     TIMESTAMPTZ,
+    updated_at   TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE TABLE players (

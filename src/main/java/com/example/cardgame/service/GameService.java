@@ -40,12 +40,12 @@ public class GameService {
 
     public int removePlayerFromGame(long gameId, long playerId) {
         return db.inTransaction(d -> {
-            lockActiveGame(d, gameId);
+            long version = lockForShoeChange(d, gameId);
             requireInGame(d, gameId, playerId);
             List<Long> hand = d.cards().handIds(gameId, playerId);
             d.cards().returnToShoe(gameId, playerId);
             d.players().unassignGame(playerId, gameId);
-            shoe.add(gameId, hand);
+            shoe.add(d, gameId, hand, version);
             return hand.size();
         });
     }
@@ -88,6 +88,19 @@ public class GameService {
             requirePlayerExists(d, playerId);
             throw new ConflictException("Player " + playerId + " is not in game " + gameId);
         }
+    }
+
+    /**
+     * For changes to the shoe: checks the game is active, locks its row until the transaction ends, and
+     * increments its shoe version. Returns the new version.
+     */
+    static long lockForShoeChange(Daos d, long gameId) {
+        Optional<Long> version = d.games().lockAndBumpShoeVersion(gameId);
+        if (version.isEmpty()) {
+            getActiveGame(d, gameId);   // throws "not found" or "not active"
+            throw new IllegalStateException("Game " + gameId + " could not be locked");
+        }
+        return version.get();
     }
 
     /** Checks the game is active and locks its row until the transaction ends. Use before changing a game. */

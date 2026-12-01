@@ -22,6 +22,14 @@ public interface GamesDao {
     @SqlQuery(IS_ACTIVE + " FOR UPDATE")
     Optional<Boolean> lockAndCheckActive(@Bind("id") long id);
 
+    /**
+     * For changes to the shoe: locks an active game's row and increments its shoe version, returning the new
+     * version. Empty if the game is missing or has ended.
+     */
+    @SqlQuery("UPDATE games SET shoe_version = shoe_version + 1 WHERE id = :id AND ended_at IS NULL "
+            + "RETURNING shoe_version")
+    Optional<Long> lockAndBumpShoeVersion(@Bind("id") long id);
+
     @SqlUpdate("UPDATE games SET ended_at = now(), updated_at = now() WHERE id = :id")
     void end(@Bind("id") long id);
 }
