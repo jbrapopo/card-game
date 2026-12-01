@@ -1,0 +1,21 @@
+server:
+  registerDefaultExceptionMappers: false
+  # Dropwizard's default ports, listed explicitly so tests can override them.
+  applicationConnectors:
+    - type: http
+      port: 8080
+  adminConnectors:
+    - type: http
+      port: 8081
+
+database:
+  driverClass: org.postgresql.Driver
+  url: ${DB_URL:-jdbc:postgresql://localhost:5432/cardgame}
+  user: ${DB_USER:-cardgame}
+  password: ${DB_PASSWORD:-cardgame}
+
+redis:
+  host: ${REDIS_HOST:-localhost}
+  port: ${REDIS_PORT:-6379}
+
+max_cards_per_game: 416  # 8 decks of 52
